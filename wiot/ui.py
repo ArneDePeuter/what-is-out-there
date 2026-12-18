@@ -14,6 +14,7 @@ from rich.table import Table
 from rich.cells import cell_len, set_cell_size
 from rich.text import Text
 
+from . import rank
 from .live import PLATFORM_LABELS, describe
 
 out = Console(highlight=False)
@@ -227,8 +228,9 @@ def basic_best(r: dict, platforms: list[str], countries: dict[str, str]) -> list
     rows = [(code, p) for p in platforms for code in countries if code in r["availability"].get(p, [])]
     if not rows:
         return []
-    top = min(_tiers(p, code) for code, p in rows)
-    tied = [(code, p) for code, p in rows if _tiers(p, code) == top]
+    scores = _scores([(code, p, None) for code, p in rows])
+    top = min(sc for sc, _ in scores.values())
+    tied = [(code, p) for code, p in rows if scores[(code, p)][0] == top]
     return sorted(tied, key=lambda e: (platforms.index(e[1]), list(countries).index(e[0])))
 
 
@@ -349,21 +351,36 @@ def _tiers(platform: str, code: str) -> tuple[int, int]:
     return _RANK["platform"].get(platform, 0), _RANK["country"].get(code, 0)
 
 
-def _row_key(d: dict, platform: str, code: str):
-    """Priority: coverage, then language preference, then platform tier, then country tier."""
-    return (-_coverage(d), d["pref"], *_tiers(platform, code))
+def _values(d: dict | None, platform: str, code: str) -> dict:
+    """Per rank category, lower is better. No detail (plain mode): coverage and language count as equal."""
+    return {"coverage": -_coverage(d) if d else 0, "language": d["pref"] if d else (),
+            "audio": d.get("pref_audio", ()) if d else (), "subs": d.get("pref_subs", ()) if d else (),
+            "platform": _RANK["platform"].get(platform, 0), "country": _RANK["country"].get(code, 0)}
+
+
+def _scores(rows: list[tuple[str, str, dict | None]]) -> dict:
+    """{(country, platform): (score per rank level, place per category)} among these rows."""
+    return rank.score([((code, p), _values(d, p, code)) for code, p, d in rows])
+
+
+def _included(r: dict, covered: list[str], platforms: list[str], include) -> list[tuple[str, str, dict]]:
+    return [(code, p, d) for code in covered for p in platforms
+            if (d := r["details"].get(code, {}).get(p)) and include(d)]
 
 
 def _ranked(r: dict, covered: list[str], platforms: list[str], include):
     """[(country, [(platform, detail), ...]), ...], best first; a country ranks by its best row."""
-    groups = []
-    for code in covered:
-        entries = [(p, d) for p in platforms if (d := r["details"].get(code, {}).get(p)) and include(d)]
-        if entries:
-            entries.sort(key=lambda e: _row_key(e[1], e[0], code))
-            groups.append((code, entries))
-    groups.sort(key=lambda g: _row_key(g[1][0][1], g[1][0][0], g[0]))
-    return groups
+    rows = _included(r, covered, platforms, include)
+    scores = _scores(rows)
+    groups: dict[str, list] = {}
+    for code, p, d in rows:
+        groups.setdefault(code, []).append((p, d))
+    ranked = []
+    for code, entries in groups.items():
+        entries.sort(key=lambda e: scores[(code, e[0])][0])
+        ranked.append((code, entries))
+    ranked.sort(key=lambda g: scores[(g[0], g[1][0][0])][0])
+    return ranked
 
 
 def selection(r: dict, filtering: bool):
@@ -381,8 +398,9 @@ def _detailed_top(r: dict, covered: list[str], platforms: list[str], include):
     rows = [(code, p, d) for code, entries in _ranked(r, covered, platforms, include) for p, d in entries]
     if not rows:
         return []
-    top = min(_row_key(d, p, code) for code, p, d in rows)
-    return [(code, p, d) for code, p, d in rows if _row_key(d, p, code) == top]
+    scores = _scores(rows)
+    top = min(sc for sc, _ in scores.values())
+    return [(code, p, d) for code, p, d in rows if scores[(code, p)][0] == top]
 
 
 def detailed_best(r: dict, covered: list[str], platforms: list[str], filtering: bool):
@@ -390,6 +408,24 @@ def detailed_best(r: dict, covered: list[str], platforms: list[str], filtering: 
     include, fallback = selection(r, filtering)
     top = _detailed_top(r, covered, platforms, include)
     return ([(code, p) for code, p, _ in top], fallback) if top else None
+
+
+def ranking(r: dict, covered: list[str], platforms: list[str], filtering: bool) -> list[dict]:
+    """For --json: every ranked option, best first, with its places and score per level."""
+    include, _ = selection(r, filtering)
+    rows = _included(r, covered, platforms, include)
+    scores = _scores(rows)
+    return [{"country": code, "platform": p, "places": scores[(code, p)][1], "score": list(scores[(code, p)][0])}
+            for code, entries in _ranked(r, covered, platforms, include) for p, _ in entries]
+
+
+def basic_ranking(r: dict, platforms: list[str], countries: dict[str, str]) -> list[dict]:
+    rows = [(code, p, None) for p in platforms for code in countries if code in r["availability"].get(p, [])]
+    scores = _scores(rows)
+    rows.sort(key=lambda e: (scores[(e[0], e[1])][0], platforms.index(e[1]), list(countries).index(e[0])))
+    return [{"country": code, "platform": p, "places": {c: v for c, v in scores[(code, p)][1].items()
+                                                        if c in ("platform", "country")},
+             "score": list(scores[(code, p)][0])} for code, p, _ in rows]
 
 
 def _place(code: str, countries: dict[str, str], names: bool) -> str:

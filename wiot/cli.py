@@ -11,7 +11,8 @@ from .live import PLATFORMS, availability, describe, resolve_countries, search_a
 from . import config as config_mod
 from . import sa as sa_mod
 from .tmdb import TMDB, TMDBError
-from .ui import basic_best, detailed_best, err, pick, set_priority, show, show_details
+from . import rank as rank_mod
+from .ui import basic_best, basic_ranking, detailed_best, err, pick, ranking, set_priority, show, show_details
 
 
 PLATFORM_ALIASES = {
@@ -107,6 +108,10 @@ def main() -> None:
     ap.add_argument("--first", action="store_true", help="don't ask, take the best match for each title")
     ap.add_argument("--names", action="store_true", help="show country names instead of codes")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--rank", metavar="ORDER",
+                    help="what decides the best option, in order: coverage, subs, audio, country, platform (or language = audio, then subs); "
+                         "',' = next, '+' = counts equally, ':0.5' = weight "
+                         "(default: coverage,subs,audio,country,platform)")
     lang = ap.add_argument_group(
         "languages & seasons (Streaming Availability API, ~65 countries; needs RAPIDAPI_KEY or SA_API_KEY in .env)")
     lang.add_argument("-a", "--audio", action="append", metavar="LANGS",
@@ -142,6 +147,10 @@ def main() -> None:
     args.candidates = args.candidates or cfg.get("candidates", 8)
     args.audio = args.audio or cfg.get("audio")
     args.subs = args.subs or cfg.get("subs")
+    try:
+        rank_mod.set_levels(rank_mod.parse(args.rank or cfg["rank"]) if args.rank or "rank" in cfg else None)
+    except ValueError as e:
+        sys.exit(str(e))
 
     cred = os.environ.get("TMDB_API_KEY") or os.environ.get("TMDB_READ_TOKEN")
     if not cred:
@@ -248,7 +257,8 @@ def main() -> None:
         for r in results:
             options = [{"country": c, "platform": p} for c, p in basic_best(r, platforms, countries)]
             r["best"] = {"options": options, "partial": False} if options else None
-        print(json.dumps({"countries": countries, "skipped": skipped,
+            r["ranking"] = basic_ranking(r, platforms, countries)
+        print(json.dumps({"rank": rank_mod.describe(), "countries": countries, "skipped": skipped,
                           "results": [for_json(r) for r in results]},
                          ensure_ascii=False, indent=2))
     else:
@@ -303,7 +313,7 @@ def run_detailed(args, cred, sa_creds, selected, countries, platforms, audio_gro
         results.append(r)
 
     if args.json:
-        out = {"countries": {c: countries[c] for c in covered}, "not_covered": uncovered, "skipped": skipped,
+        out = {"rank": rank_mod.describe(), "countries": {c: countries[c] for c in covered}, "not_covered": uncovered, "skipped": skipped,
                "requests_left": remaining, "from_cache": cached, "results": []}
         for r in results:
             rows = {c: {p: {**d, "audio": [sa_mod.short(x) for x in d["audio"]],
@@ -313,7 +323,8 @@ def run_detailed(args, cred, sa_creds, selected, countries, platforms, audio_gro
             best = detailed_best(r, covered, platforms, filtering)
             best = {"options": [{"country": c, "platform": p} for c, p in best[0]], "partial": best[1]} \
                 if best else None
-            out["results"].append(for_json({**r, "best": best, "details": rows}))  # every available combo; "ok"/"why" say if it matches
+            out["results"].append(for_json({**r, "best": best,
+                                            "ranking": ranking(r, covered, platforms, filtering), "details": rows}))  # every available combo; "ok"/"why" say if it matches
         print(json.dumps(out, ensure_ascii=False, indent=2))
     else:
         show_details(results, countries, covered, uncovered, platforms, audio_groups, sub_groups,

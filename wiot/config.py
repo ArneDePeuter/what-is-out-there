@@ -15,7 +15,7 @@ from pathlib import Path
 LIST_KEYS = {"titles", "countries", "platforms"}
 LANG_KEYS = {"audio", "subs"}
 BOOL_KEYS = {"first", "names", "json", "complete", "details", "refresh", "all"}
-OTHER_KEYS = {"type", "candidates"}
+OTHER_KEYS = {"type", "candidates", "rank"}
 KEYS = LIST_KEYS | LANG_KEYS | BOOL_KEYS | OTHER_KEYS
 
 
@@ -74,6 +74,13 @@ def load(path: str) -> dict:
             if not kind:
                 raise ConfigError(f"{path}: type must be \"movie\" or \"series\"")
             out[key] = kind
+        elif key == "rank":
+            from .rank import parse
+            try:
+                parse(value)  # check now, so the error names the file
+            except ValueError as e:
+                raise ConfigError(f"{path}: {e}") from None
+            out[key] = value
         elif key == "candidates":
             if not isinstance(value, int) or isinstance(value, bool) or value < 1:
                 raise ConfigError(f"{path}: candidates must be a positive whole number")

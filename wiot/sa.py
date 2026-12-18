@@ -292,6 +292,8 @@ def evaluate(show: dict, countries: list[str], platforms: list[str], audio_group
                 "seasons": season_cov, "episodes": eps, "lang_ok": lang_ok, "ok": ok,
                 "available": {"seasons": avail_cov[0], "episodes": avail_cov[1]}, "fail": fail,
                 "pref": _preference(good_audio, good_subs, audio_groups, sub_groups),
+                "pref_audio": _preference(good_audio, set(), audio_groups, []),
+                "pref_subs": _preference(set(), good_subs, [], sub_groups),
                 "chosen": {"audio": _chosen(good_audio, audio_groups), "subs": _chosen(good_subs, sub_groups)},
                 "why": "" if ok else _why_not(audio, subs, audio_groups, sub_groups, eps or season_cov),
             }

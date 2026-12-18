@@ -20,3 +20,8 @@ subs  = [["nl", "en"]]
 # all      = true      # also show countries that don't match, and ones without language data
 # json     = true
 # candidates = 8
+
+# What decides the ★, in order (default: coverage, subs, audio, country, platform).
+# An inner list counts equally (places added up); a table adds weights. Leave a category out to ignore it.
+# rank = [["coverage", "country"], "language"]
+# rank = [{ coverage = 1, country = 0.5 }, "language"]
