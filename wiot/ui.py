@@ -5,6 +5,9 @@ import sys
 
 import questionary
 from questionary.constants import INDICATOR_SELECTED, INDICATOR_UNSELECTED
+from prompt_toolkit import PromptSession
+from prompt_toolkit.formatted_text import to_formatted_text
+from prompt_toolkit.layout.controls import FormattedTextControl
 from questionary.prompts.common import InquirerControl
 from rich import box
 from rich.console import Console, Group
@@ -43,6 +46,8 @@ MENU_STYLE = questionary.Style([
     ("movie", "fg:#F5A524"),
     ("tv", "fg:#17C964"),
     ("orig", "fg:#9399B2 italic"),
+    ("overview", "fg:#7F849C italic"),
+    ("skipped", "fg:#F5A524"),
 ])
 
 
@@ -83,11 +88,49 @@ def _menu_labels(candidates: list[dict], width: int) -> list[list[tuple[str, str
     return labels
 
 
-def _badge_selection(question) -> None:
-    """Show ticked/unticked on the [M]/[S] badge instead of questionary's ●/○ column."""
+def _overview_lines(text: str, width: int, lines: int = 2) -> list[str]:
+    """The description, wrapped to at most `lines` lines of `width` cells, '…' if cut."""
+    words, out, line = (text or "").split(), [], ""
+    for i, w in enumerate(words):
+        if cell_len(line + " " + w) > width and line:
+            out.append(line)
+            line = ""
+            if len(out) == lines:
+                out[-1] = _fit(out[-1] + " " + " ".join(words[i:]), width)
+                return out
+        line = f"{line} {w}".strip()
+    return out + ([_fit(line, width)] if line else [])
+
+
+def _badge_selection(question, query: str, short: list[str], kinds: list[str], overviews: list[str],
+                     width: int) -> None:
+    """Show ticked/unticked on the [M]/[S] badge instead of questionary's ●/○ column;
+    the highlighted row's description shows in a fixed area below the list. A single pick is echoed as `short[i]`."""
     control = next(w.content for w in question.application.layout.find_all_windows()
                    if isinstance(w.content, InquirerControl))
     original = control.text
+    # Once answered, the question line becomes "✓ Selected: [S] This Is Us (2016), …" (no search text).
+    # questionary draws the question as a PromptSession's message; find that session and swap the message.
+    session = next(cell.cell_contents.__self__
+                   for w in question.application.layout.find_all_windows()
+                   if isinstance(w.content, FormattedTextControl) and callable(w.content.text)
+                   for cell in (getattr(w.content.text, "__closure__", None) or ())
+                   if isinstance(getattr(cell.cell_contents, "__self__", None), PromptSession))
+    asking = session.message
+
+    def prompt_tokens():
+        if not control.is_answered:
+            return to_formatted_text(asking)
+        chosen = [c.value for c in control.get_selected_values()]
+        if not chosen:
+            return [("class:skipped", "✗ Nothing selected for "), ("class:question", f"\"{query}\"")]
+        out = [("class:answer", "✓ "), ("class:question", "Selected: ")]
+        for n, i in enumerate(chosen):
+            badge, rest = short[i].split(" ", 1)
+            out += ([("", ", ")] if n else []) + [(f"class:badge-{kinds[i]}-on", badge + " "), ("class:title-on", rest)]
+        return out
+
+    session.message = prompt_tokens
 
     def tokens():
         out, ticked = [], False
@@ -100,6 +143,13 @@ def _badge_selection(question) -> None:
             elif style == "class:title" and ticked:
                 style = "class:title-on"
             out.append((style, text))
+        # Description of the highlighted row in a fixed 2-line area below the list, so rows never move.
+        current = control.pointed_at
+        text = overviews[current] if 0 <= current < len(overviews) else ""
+        lines = (_overview_lines(text, width - 4) + ["", ""])[:2]
+        out.append(("", "\n"))
+        for line in lines:
+            out += [("", "\n"), ("class:overview", "   " + line)]
         return out
 
     control.text = tokens
@@ -121,7 +171,12 @@ def pick(query: str, candidates: list[dict], interactive: bool) -> list[dict]:
         pointer="▸",
         style=MENU_STYLE,
     )
-    _badge_selection(question)
+    short = []
+    for h in candidates:
+        d = describe(h)
+        short.append(f"{'[M]' if d['media_type'] == 'movie' else '[S]'} {d['title']} ({d['year'] or '?'})")
+    _badge_selection(question, query, short, [describe(h)["media_type"] for h in candidates],
+                     [describe(h)["overview"] for h in candidates], width + 8)
     chosen = question.ask()
     if chosen is None:  # Ctrl-C
         sys.exit(130)
@@ -204,8 +259,12 @@ def _country_list(name: str, color: str, pairs: list[tuple[str, str]], platforms
 
 
 def _not_checked(skipped: list[str], show_all: bool) -> None:
-    """With --all: which of your countries have no streaming data at all (same for every title)."""
-    if show_all and skipped:
+    """Below all cards: your countries with no streaming data at all (the same for every title)."""
+    if skipped and not show_all:
+        n = len(skipped)
+        out.print(Text(f"No streaming data for {n} of your {'country' if n == 1 else 'countries'}  (--all)",
+                       "#6C7086"))
+    elif skipped:
         out.print()
         out.print(Padding(_country_list("No streaming data", "#6C7086", [(c, None) for c in skipped], [], {}, False),
                           (0, 2)))
@@ -213,13 +272,13 @@ def _not_checked(skipped: list[str], show_all: bool) -> None:
 
 
 def _rest_line(not_matching: int, no_data: int) -> Text | None:
-    """'+ 60 countries not matching · 57 without enough data  (--all)', counting countries."""
+    """'+ 54 countries not matching · 20 without language data  (--all)', counting countries."""
     bits = []
     if not_matching:
         bits.append(f"{not_matching} {'country' if not_matching == 1 else 'countries'} not matching")
     if no_data:
-        bits.append(f"{no_data} without enough data" if bits else
-                    f"{no_data} {'country' if no_data == 1 else 'countries'} without enough data")
+        bits.append(f"{no_data} without language data" if bits else
+                    f"{no_data} {'country' if no_data == 1 else 'countries'} without language data")
     return Text("+ " + " · ".join(bits) + "  (--all)", "#6C7086") if bits else None
 
 
@@ -247,8 +306,6 @@ def show(results: list[dict], countries: dict[str, str], platforms: list[str], n
             best = best if len(best) < available or available == 1 else set()  # several, all tied: no star
             body = _matrix(r, platforms, countries, best) if len(countries) <= MATRIX_MAX \
                 else _lists(r, platforms, countries, names, best)
-            if not show_all and (rest := _rest_line(0, len(skipped or []))):
-                body = Group(body, Text(""), rest)
         on = [p for p in platforms if r["availability"].get(p)]
         border = BRAND[on[0]] if len(on) == 1 else ("#A6ADC8" if on else "#45475A")
         out.print(Panel(body, title=_heading(r), title_align="left", border_style=border,
@@ -540,7 +597,7 @@ def show_details(results, countries, covered, uncovered, platforms, audio_groups
                 parts.append(_country_list("No language data", "#89B4FA", unknown, platforms, countries, names))
             matched = {code for code, entries in ranked}
             rest = _rest_line(len({code for code, _, _ in flat} - matched),
-                              len({code for code, _ in unknown} - matched) + len(skipped or []))
+                              len({code for code, _ in unknown} - matched))
             if not show_all and rest:
                 if match_rows:
                     parts.append(Text(""))
