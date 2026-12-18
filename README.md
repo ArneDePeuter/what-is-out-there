@@ -1,6 +1,6 @@
 # what-is-out-there
 
-Where can I watch this title, in which language, and with every episode? `wiot` checks Netflix, Prime Video and HBO Max (and optionally Disney+, Apple TV+, Paramount+ and Crunchyroll) in every NordVPN country, and marks the best place to watch with a ★.
+Where can I watch this title, in which language, and with every episode? `wiot` checks the big streaming services in every country you can reach, and marks the best place to watch with a ★.
 
 It runs as a **web app** in a container, or as a **command-line tool**. Everything is looked up live; nothing is stored except a 24-hour cache.
 
@@ -35,7 +35,7 @@ uv run wiot "one piece" -c BE,NL,US --audio ja --subs nl,en
 
 ## Good to know
 
-- Only titles included in a subscription count, not ones to rent or buy, and not add-ons like "HBO Max Amazon Channel".
+- Only titles included in a subscription count, not ones to rent or buy, and not add-on channels resold through another service.
 - Language data covers about 65 countries. Elsewhere you only see that a title is there.
 - A lookup with languages costs one API request per title; repeating it within 24 hours is free.
 - The country lists are in [`config/`](config/), the streaming services in [`wiot/services.py`](wiot/services.py).
