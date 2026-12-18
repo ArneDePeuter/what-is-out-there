@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is out there</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #EEF1F4;
+    --sheet: #F8FAFB;
+    --ink: #1D2433;
+    --grid: #C9D1DA;
+    --muted: #6A7587;
+    --faint: #98A2B0;
+    --match: #1F8A5B;
+    --partial: #B8701A;
+    --miss: #C2413A;
+    --star: #C98A12;
+    --display: "Bricolage Grotesque", "Arial Narrow", sans-serif;
+    --text: "Atkinson Hyperlegible", system-ui, "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html {
+    color: var(--ink); background-color: var(--paper); min-height: 100%;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 96px 96px; background-position: -1px -1px;
+    background-attachment: fixed;
+  }
+  body { margin: 0; font: 17px/1.5 var(--text); }
+  main { max-width: 1100px; margin: 0 auto; padding: 56px 28px 96px; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  /* The question */
+  .question {
+    font-family: var(--display); font-weight: 700; font-stretch: 85%;
+    font-size: clamp(30px, 4.6vw, 54px); line-height: 1.32; letter-spacing: -0.01em;
+    margin: 0 0 8px; max-width: 26ch;
+  }
+  .question .blank {
+    display: inline-block; vertical-align: baseline;
+    font: inherit; font-weight: 600; font-stretch: 85%;
+    border: 0; border-bottom: 3px solid var(--ink); background: transparent;
+    padding: 0 4px; margin: 0 2px; border-radius: 0;
+  }
+  .question .blank::placeholder { color: var(--faint); }
+  .question input.title { width: 9.5ch; }
+  .question input.lang { width: 3.2ch; text-align: center; }
+
+  .services { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 26px 0 0; }
+  .services .label { color: var(--muted); margin-right: 4px; }
+  .service {
+    border: 2px solid currentColor; border-radius: 999px; padding: 4px 14px 4px 10px;
+    background: var(--sheet); cursor: pointer; font-weight: 700; display: inline-flex; gap: 8px; align-items: center;
+  }
+  .service::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+  [hidden] { display: none !important; }  /* class rules like .go { display: flex } must not undo it */
+  .service, .svc { color: var(--c, var(--ink)); }  /* --c: the service's brand colour, from the server */
+
+  main { position: relative; }
+  .gear { position: absolute; top: 22px; right: 22px; width: 44px; height: 44px; border-radius: 50%;
+    border: 0; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+  .gear:hover { color: var(--ink); background: var(--sheet); }
+  dialog#settings { border: 1px solid var(--grid); border-radius: 10px; padding: 26px 28px 22px; width: min(92vw, 460px);
+    max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain;
+    color: var(--ink); background: var(--sheet); box-shadow: 0 18px 50px #1d243333; }
+  .close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border: 0; border-radius: 50%;
+    background: none; color: var(--muted); font-size: 26px; line-height: 1; cursor: pointer; }
+  .close:hover, .close:focus-visible { background: var(--paper); color: var(--ink); }
+  dialog#langs { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+  dialog#settings::backdrop { background: #1d243340; }
+  dialog#settings h2 { font: 800 26px/1.1 var(--display); font-stretch: 85%; margin: 0 0 18px; }
+  dialog#settings fieldset { border: 0; padding: 0; margin: 0 0 18px; }
+  dialog#settings legend { font-weight: 700; margin-bottom: 8px; }
+  dialog#settings .services { margin: 0; }
+  .service[aria-pressed="false"] { color: var(--faint); font-weight: 400; }
+  .service[aria-pressed="false"]::before { background: transparent; border: 2px solid currentColor; }
+  dialog#settings label { display: block; font-weight: 700; margin-top: 14px; }
+  dialog#settings label.check { display: flex; gap: 10px; align-items: center; }
+  dialog#settings input[type=text] { width: 100%; border: 0; border-bottom: 2px solid var(--grid); background: transparent;
+    padding: 4px 2px; margin-top: 4px; }
+  dialog#settings input[type=text]:focus { border-color: var(--ink); }
+  dialog#settings select { width: 100%; margin: 6px 0 0; padding: 7px 8px; border: 1px solid var(--grid);
+    border-radius: 6px; background: var(--paper); }
+  dialog#settings label[for=countries] { margin-top: 0; }
+  dialog#settings fieldset { margin-top: 18px; }
+  dialog#settings input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); }
+  dialog#settings .note { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+  dialog#settings .done { margin-top: 22px; font: 700 17px var(--display); background: var(--ink); color: var(--sheet);
+    border: 0; border-radius: 6px; padding: 10px 20px; cursor: pointer; }
+
+  /* Language picker: the blank opens a fixed panel (a bottom sheet on phones), so it never jumps */
+  .lang-pick { display: inline; }
+  .question .lang-btn { cursor: pointer; text-align: left; }
+  .question .lang-btn.empty { color: var(--faint); }
+  dialog#langs { border: 1px solid var(--grid); border-radius: 12px; padding: 22px 22px 18px; width: min(92vw, 400px);
+    color: var(--ink); background: var(--sheet); box-shadow: 0 18px 50px #1d243333; }
+  dialog#langs::backdrop { background: #1d243340; }
+  dialog#langs h2 { font: 800 24px/1.1 var(--display); font-stretch: 85%; margin: 0 0 4px; }
+  dialog#langs .note { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  dialog#langs ol.picked { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
+  dialog#langs ol.picked li { display: inline-flex; align-items: center; gap: 2px; background: var(--ink); color: var(--sheet);
+    border-radius: 999px; padding: 3px 4px 3px 12px; font-weight: 700; font-size: 15px; }
+  dialog#langs ol.picked li.none { background: none; color: var(--faint); padding-left: 0; font-weight: 400; }
+  dialog#langs ol.picked li button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 18px;
+    width: 30px; height: 30px; }
+  dialog#langs input[type=search] { width: 100%; border: 1px solid var(--grid); border-radius: 8px; background: var(--paper);
+    padding: 10px 12px; font-size: 16px; }
+  dialog#langs input[type=search]:focus { border-color: var(--ink); outline: none; }
+  dialog#langs ul.choices { list-style: none; margin: 8px 0 0; padding: 0; height: 264px; overflow-y: auto; }
+  dialog#langs ul.choices button { width: 100%; text-align: left; border: 0; background: none; padding: 11px 8px;
+    border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; font-size: 16px; }
+  dialog#langs ul.choices button:focus-visible { background: var(--paper); }
+  dialog#langs ul.choices small { color: var(--muted); }
+  dialog#langs ul.choices .hint { color: var(--muted); font-size: 14px; padding: 8px; }
+  .langs-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+  dialog#langs .done { font: 700 17px var(--display); background: var(--ink); color: var(--sheet);
+    border: 0; border-radius: 6px; padding: 10px 22px; cursor: pointer; }
+  @media (max-width: 640px) {
+    dialog#langs { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 14px 14px 0 0;
+      border-bottom: 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+  }
+
+  /* Step 1: picking titles */
+  .question input.title { width: 12ch; max-width: 100%; }
+  .picker-note { color: var(--muted); margin: 22px 0 12px; min-height: 1.5em; }
+  .candidates { display: grid; grid-auto-flow: column; grid-auto-columns: 128px; gap: 22px; align-items: start;
+    overflow-x: auto; padding: 6px 4px 12px; }
+  .candidate { display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none;
+    text-align: left; cursor: pointer; color: var(--ink); }
+  .candidate[hidden] { display: none; }
+  .candidate .frame { position: relative; display: block; border-radius: 6px; overflow: hidden;
+    outline: 3px solid transparent; outline-offset: 3px; margin-bottom: 6px; }
+  .poster { background: var(--grid); }
+  .poster.none { display: grid; place-items: center; aspect-ratio: 2 / 3; color: var(--muted); text-align: center;
+    font: 700 13px/1.2 var(--display); padding: 6px; overflow: hidden; }
+  .candidate .poster { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; display: block; }
+  .candidate:hover .frame { outline-color: var(--grid); }
+  .candidate[aria-pressed="true"] .frame, .candidate:focus-visible .frame { outline-color: var(--ink); }
+  .candidate:focus-visible { outline: none; }
+  .candidate .tick { position: absolute; top: 7px; right: 7px; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--ink); color: var(--sheet); display: grid; place-items: center; font-weight: 700; opacity: 0; }
+  .candidate[aria-pressed="true"] .tick { opacity: 1; }
+  .candidate .name { font-weight: 700; font-size: 15px; line-height: 1.25;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .candidate .meta { font-size: 14px; color: var(--muted); }
+  .more-matches { align-self: center; justify-self: start; margin-top: 70px; }
+  .about { max-width: 70ch; color: var(--muted); margin: 10px 0 0; cursor: pointer;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .about.open { display: block; cursor: auto; }
+  .about b { color: var(--ink); }
+  .kind { font-weight: 700; }
+  .kind.movie { color: var(--partial); } .kind.tv { color: var(--match); }
+
+
+  .go { margin-top: 26px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .go button {
+    font: 700 21px/1 var(--display); font-stretch: 90%; background: var(--ink); color: var(--sheet);
+    border: 0; border-radius: 6px; padding: 15px 26px; cursor: pointer;
+  }
+  .go button:disabled { background: var(--faint); cursor: progress; }
+  .status { color: var(--muted); }
+  .error { color: var(--miss); font-weight: 700; }
+
+  /* Results */
+  .results { margin-top: 56px; }
+  .title-result { background: var(--sheet); border: 1px solid var(--grid); border-radius: 8px;
+    padding: 22px 24px 18px; margin-bottom: 26px; }
+  .title-head { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 14px; }
+  .title-head img, .title-head .poster.none { width: 64px; flex: none; border-radius: 4px; aspect-ratio: 2/3; }
+  .title-head h3 { font: 800 30px/1.1 var(--display); font-stretch: 85%; margin: 0; }
+  .title-head p { margin: 4px 0 0; color: var(--muted); }
+  .note { color: var(--partial); margin: 0 0 10px; }
+  .quiet { color: var(--muted); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 700; padding: 6px 12px 8px 0; border-bottom: 2px solid var(--ink); white-space: nowrap; }
+  td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th.num, td.num { text-align: right; white-space: nowrap; }
+  td.star { width: 1.6em; color: var(--star); font-size: 19px; line-height: 1.2; }
+  td.country { white-space: nowrap; }
+  td.country small { color: var(--muted); margin-left: 6px; }
+  td.svc { font-weight: 700; white-space: nowrap; }
+  .yes { color: var(--match); font-weight: 700; }
+  .part { color: var(--partial); font-weight: 700; }
+  .no { color: var(--miss); font-weight: 700; }
+  .rest { color: var(--muted); }
+  table.misses td, table.misses td.svc { color: var(--muted); font-weight: 400; }
+  table.misses td .no, table.misses td.no { color: var(--miss); font-weight: 700; }
+  .more-line { margin: 12px 0 0; color: var(--muted); }
+  .link { border: 0; background: none; padding: 0; color: var(--ink); text-decoration: underline;
+    text-underline-offset: 3px; cursor: pointer; font-weight: 700; }
+  .extra h4 { font: 700 18px/1.2 var(--display); margin: 24px 0 8px; }
+  .extra h4 small { font: 400 15px var(--text); color: var(--muted); margin-left: 8px; }
+  .codes { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
+  .codes span:nth-child(even) { color: var(--muted); }
+  .footer { color: var(--muted); margin-top: 6px; }
+
+  @media (max-width: 640px) {
+    .title-result .scroll { overflow: visible; }
+    .title-result table, .title-result tbody { display: block; }
+    .title-result thead { display: none; }
+    .title-result tr { display: grid; grid-template-columns: 1.4em 1fr auto; column-gap: 10px; row-gap: 3px;
+      padding: 10px 0; border-bottom: 1px solid var(--grid); }
+    .title-result tr[hidden] { display: none; }
+    .title-result tr:last-child { border-bottom: 0; }
+    .title-result td { border: 0; padding: 0; text-align: left; white-space: normal; }
+    .title-result td.star { grid-row: span 3; }
+    .title-result td.svc { text-align: right; }
+    .title-result td[data-label] { grid-column: span 1; font-size: 15px; }
+    .title-result td[data-label="Subtitles"], .title-result td[data-label="Episodes"] { text-align: right; }
+    .title-result td[data-label]::before { content: attr(data-label) " "; color: var(--muted); font-weight: 400; }
+  }
+  @media (max-width: 640px) {
+    main { padding: 32px 18px 64px; }
+    .title-result { padding: 16px 14px; }
+      }
+  @media (prefers-reduced-motion: no-preference) {
+    .results .title-result { animation: arrive .35s ease-out both; }
+    @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section id="ask">
+    <h1 class="question">
+      Where can I watch
+      <input class="blank title" id="q" placeholder="a title" aria-label="Title to search for"
+             autocomplete="off" spellcheck="false"><span id="lang-part">
+      with <span class="lang-pick" data-kind="audio"></span> audio
+      and <span class="lang-pick" data-kind="subs"></span> subtitles</span>?
+    </h1>
+    <div id="picker" aria-live="polite">
+      <p class="picker-note" id="picker-title"></p>
+      <div class="candidates" id="candidates"></div>
+      <p class="about" id="about" hidden></p>
+    </div>
+    <div class="go" id="go" hidden>
+      <button type="button" id="find">Look what is out there</button>
+      <span class="status" id="status" role="status"></span>
+    </div>
+  </section>
+
+  <button type="button" class="gear" id="gear" aria-label="Settings" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+  </button>
+
+  <dialog id="langs" aria-labelledby="langs-title">
+    <form method="dialog">
+      <h2 id="langs-title"></h2>
+      <p class="note">Pick one, or several in order of preference.</p>
+      <ol class="picked" id="langs-picked" aria-label="Chosen, in order of preference"></ol>
+      <input type="search" id="langs-search" placeholder="Find a language" aria-label="Find a language"
+             autocomplete="off" enterkeyhint="done">
+      <ul class="choices" id="langs-list"></ul>
+      <div class="langs-actions">
+        <button type="button" class="link" id="langs-any">Any language</button>
+        <button class="done">Done</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form method="dialog">
+      <h2 id="settings-title">Settings</h2>
+      <button class="close" aria-label="Close settings">×</button>
+      <label for="countries">Countries</label>
+      <select id="countries"></select>
+      <input type="text" id="custom" hidden placeholder="BE+NL, US, Japan" aria-label="Your countries, in order of preference">
+      <p class="note" id="custom-note" hidden>In order of preference. Join with + for the same priority.</p>
+      <fieldset>
+        <legend>Look on</legend>
+        <div class="services" id="services"></div>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="complete" checked> Complete series only</label>
+      <p class="note">Only countries with every episode in your languages. Off: partial ones too.</p>
+      <label for="rank">What decides the ★</label>
+      <input type="text" id="rank" aria-describedby="rank-note">
+      <p class="note" id="rank-note">In order, comma-separated. Join with + to count equally, add :0.5 to weigh less.</p>
+      <label class="check"><input type="checkbox" id="refresh"> Fresh data</label>
+      <p class="note">Skip the 24-hour cache. Costs one request per title.</p>
+      <button class="done">Done</button>
+    </form>
+  </dialog>
+
+
+  <section class="results" id="results" aria-live="polite"></section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const IMG = "https://image.tmdb.org/t/p/";
+const LABEL = {}, COLOR = {};  // per service id, from /api/options
+const PRESET_NAMES = {
+  "nordvpn": "any NordVPN country",
+  "nordvpn-ovpn-belgium-centered": "countries near Belgium first",
+};
+let chosen = [];      // the picked search result (at most one): {title, year, media_type, poster, hit}
+let languages = true; // the server has a Streaming Availability key
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : String(k));
+  return n;
+}
+const kindLabel = (t) => (t === "movie" ? "Movie" : "Series");
+function poster(path, title, size = "w185") {
+  return path ? el("img", { class: "poster", src: IMG + size + path, alt: "" })
+              : el("div", { class: "poster none", "aria-hidden": "true" }, title);
+}
+
+
+// ── language pickers ──
+const COMMON = ["en", "nl", "fr", "de", "ja", "es", "it", "pt", "ko", "zh"];
+let LANGS = [];  // [{code, name}] from the server
+const picks = { audio: [], subs: [] };  // codes, in order of preference
+const langName = (c) => (LANGS.find((l) => l.code === c) || { name: c }).name;
+
+const KIND_TITLE = { audio: "Audio", subs: "Subtitles" };
+let editing = "audio";  // which blank the language panel is for
+
+function buildPicker(host) {
+  const kind = host.dataset.kind;
+  const btn = el("button", { type: "button", class: "blank lang-btn", "aria-haspopup": "dialog",
+                             onclick: () => openLangs(kind) });
+  host.append(btn);
+  host.render = () => {
+    const codes = picks[kind];
+    btn.textContent = codes.length ? codes.map(langName).join(", then ") : "any";
+    btn.classList.toggle("empty", !codes.length);
+    btn.setAttribute("aria-label", `${KIND_TITLE[kind]} language: ${btn.textContent}`);
+  };
+  host.render();
+}
+
+function openLangs(kind) {
+  editing = kind;
+  $("langs-title").textContent = KIND_TITLE[kind];
+  $("langs-search").value = "";
+  renderLangs();
+  $("langs").showModal();
+}
+
+function setLangs(codes) {
+  picks[editing] = codes;
+  document.querySelector(`.lang-pick[data-kind="${editing}"]`).render();
+  renderLangs();
+  save();
+}
+
+function renderLangs() {
+  const codes = picks[editing];
+  $("langs-picked").replaceChildren(...(codes.length ? codes.map((c, i) => el("li", {}, (i ? "then " : "") + langName(c),
+    el("button", { type: "button", "aria-label": `Remove ${langName(c)}`, onclick: () => setLangs(codes.filter((x) => x !== c)) }, "×")))
+    : [el("li", { class: "none" }, "Any language")]));
+  const q = $("langs-search").value.trim().toLowerCase();
+  const pool = q ? LANGS.filter((l) => l.name.toLowerCase().includes(q) || l.code === q)
+                 : COMMON.map((c) => LANGS.find((l) => l.code === c)).filter(Boolean);
+  const shown = pool.filter((l) => !codes.includes(l.code)).slice(0, 40);
+  $("langs-list").replaceChildren(...shown.map((l) => el("li", {}, el("button", { type: "button", onclick: () => {
+    $("langs-search").value = ""; setLangs([...codes, l.code]);
+  } }, l.name, el("small", {}, l.code)))));
+  if (q && !shown.length) $("langs-list").append(el("li", { class: "hint" }, "No language by that name."));
+  if (!q) $("langs-list").append(el("li", { class: "hint" }, "Search to find others."));
+}
+$("langs-search").addEventListener("input", renderLangs);
+$("langs-search").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); $("langs-list").querySelector("button")?.click(); }
+});
+$("langs-any").addEventListener("click", () => setLangs([]));
+// Tapping the dimmed area around the panel closes it.
+$("langs").addEventListener("click", (e) => { if (e.target === $("langs")) $("langs").close(); });
+
+// ── settings: behind the gear, remembered in this browser ──
+const STORE = "wiot";
+function save() {
+  const sel = $("countries");
+  localStorage.setItem(STORE, JSON.stringify({
+    platforms: [...services],
+    complete: $("complete").checked, rank: $("rank").value,
+    countries: sel.value, custom: $("custom").value,
+  }));
+}
+function restore() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch { /* start fresh */ }
+  const known = (saved.platforms || []).filter((id) => id in LABEL);
+  if (known.length) services = new Set(known);
+  if (typeof saved.complete === "boolean") $("complete").checked = saved.complete;
+  if (saved.rank) $("rank").value = saved.rank;
+  if (saved.countries && [...$("countries").options].some((o) => o.value === saved.countries)) $("countries").value = saved.countries;
+  if (saved.custom) $("custom").value = saved.custom;
+}
+$("gear").addEventListener("click", () => $("settings").showModal());
+$("settings").addEventListener("close", save);
+// Tapping the dimmed area around the panel closes it.
+$("settings").addEventListener("click", (e) => { if (e.target === $("settings")) $("settings").close(); });
+for (const id of ["complete", "rank", "custom"]) $(id).addEventListener("change", save);
+
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify(body) } : {});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || data.detail || `The server answered ${res.status}.`);
+  return data;
+}
+
+async function init() {
+  const opts = await api("/api/options");
+  languages = opts.languages;
+  LANGS = opts.language_names;
+  if (!languages) $("lang-part").hidden = true;
+  $("rank").placeholder = opts.rank;
+  $("services").replaceChildren(...opts.platforms.map((p) => {
+    LABEL[p.id] = p.label; COLOR[p.id] = p.color;
+    if (p.default) services.add(p.id);
+    return el("button", { type: "button", class: "service", "data-p": p.id, style: `--c:${p.color}`,
+                          onclick: toggleService }, p.label);
+  }));
+  const sel = $("countries");
+  for (const name of opts.presets) sel.append(el("option", { value: "preset:" + name }, PRESET_NAMES[name] || name));
+  if (!opts.presets.includes("nordvpn")) sel.append(el("option", { value: "all" }, "any NordVPN country"));
+  sel.append(el("option", { value: "custom" }, "countries I choose"));
+  const near = opts.presets.find((p) => p.includes("belgium"));
+  sel.value = near ? "preset:" + near : "all";
+  restore();
+  renderServices();
+  document.querySelectorAll(".lang-pick").forEach(buildPicker);
+  fitSelect();
+}
+function fitSelect(focus = false) {
+  const sel = $("countries");
+  $("custom").hidden = $("custom-note").hidden = sel.value !== "custom";
+  if (focus && sel.value === "custom") $("custom").focus();
+}
+$("countries").addEventListener("change", () => { fitSelect(true); save(); });
+
+// Services: toggles, all equal. The default ones start on.
+let services = new Set();
+function renderServices() {
+  document.querySelectorAll(".service").forEach((b) => b.setAttribute("aria-pressed", String(services.has(b.dataset.p))));
+}
+function toggleService(e) {
+  const id = e.currentTarget.dataset.p;
+  if (services.has(id)) { if (services.size > 1) services.delete(id); }  // keep at least one
+  else services.add(id);
+  renderServices(); save();
+}
+
+// ── step 1: searching and picking ──
+let searchTimer, searchSeq = 0;
+$("q").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(search, 350);  // as you type
+});
+$("q").addEventListener("keydown", async (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  clearTimeout(searchTimer);
+  const found = await search();
+  if (found?.length && !found.some(isChosen)) { chosen = [found[0]]; showChosen(); markCandidates(); }
+});
+
+let lastFound = [];
+async function search() {
+  const q = $("q").value.trim();
+  const seq = ++searchSeq;
+  if (q.length < 2) { showCandidates(q, []); return []; }
+  try {
+    const found = await api("/api/search?q=" + encodeURIComponent(q));
+    if (seq !== searchSeq) return lastFound;  // a newer search is on its way
+    lastFound = found;
+    showCandidates(q, found);
+    return found;
+  } catch (err) { fail(err); return []; }
+}
+
+const key = (c) => c.media_type + "/" + c.hit.id;
+function isChosen(c) { return chosen.some((x) => key(x) === key(c)); }
+function markCandidates() {
+  const keys = new Set(chosen.map(key));
+  document.querySelectorAll(".candidate").forEach((b) => b.setAttribute("aria-pressed", String(keys.has(b.dataset.key))));
+}
+
+function showCandidates(q, found) {
+  const box = $("candidates");
+  box.replaceChildren();
+  if (!q || q.length < 2) { $("picker-title").textContent = ""; return; }
+  if (!found.length) {
+    $("picker-title").textContent = `Nothing found for “${q}”. Try another spelling or the original title.`;
+    return;
+  }
+  $("picker-title").textContent = "Pick the one you mean.";
+  for (const c of found) {
+    const b = el("button", { type: "button", class: "candidate", "data-key": key(c), "aria-pressed": String(isChosen(c)),
+                             onclick: () => toggle(c) },
+      el("span", { class: "frame" }, poster(c.poster, c.title), el("span", { class: "tick", "aria-hidden": "true" }, "✓")),
+      el("span", { class: "name" }, c.title),
+      el("span", { class: "meta" }, el("span", { class: "kind " + c.media_type }, kindLabel(c.media_type)), " ", c.year ?? ""));
+    box.append(b);
+  }
+  const extra = [...box.children].slice(6);
+  if (extra.length) {
+    extra.forEach((b) => (b.hidden = true));
+    box.append(el("button", { type: "button", class: "link more-matches", onclick: (e) => {
+      extra.forEach((b) => (b.hidden = false)); e.currentTarget.remove();
+    } }, `${extra.length} more`));
+  }
+}
+
+function toggle(c) {
+  chosen = isChosen(c) ? [] : [c];  // one title at a time; the CLI does several
+  markCandidates();
+  showChosen();
+}
+
+function showChosen() {
+  $("go").hidden = !chosen.length;  // phase 2: look it up
+  // The picked title's description, as a check that it's the right one. Long ones open on a tap.
+  const c = chosen[0], about = $("about");
+  about.hidden = !c || !c.overview;
+  about.classList.remove("open");
+  about.replaceChildren(...(c ? [el("b", {}, c.title + (c.original_title && c.original_title !== c.title ? ` (${c.original_title})` : "")),
+                                 " ", c.overview] : []));
+}
+
+// ── step 2: looking up ──
+$("find").addEventListener("click", find);
+$("about").addEventListener("click", () => $("about").classList.add("open"));
+
+async function find() {
+  if (!chosen.length) return;
+  const sel = $("countries").value;
+  const body = {
+    hits: chosen.map((c) => c.hit),
+    preset: sel.startsWith("preset:") ? sel.slice(7) : null,
+    countries: sel === "custom" ? $("custom").value : "",
+    platforms: [...services].join("+"),
+    audio: languages && picks.audio.length ? [picks.audio.join(",")] : [],
+    subs: languages && picks.subs.length ? [picks.subs.join(",")] : [],
+    complete: $("complete").checked ? null : false,
+    refresh: $("refresh").checked,
+    rank: $("rank").value,
+  };
+  $("find").disabled = true;
+  $("status").className = "status";
+  $("status").textContent = body.audio.length || body.subs.length ? "Checking languages and seasons…" : "Checking countries…";
+  try {
+    const report = await api("/api/check", body);
+    $("status").textContent = "";
+    render(report);
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("results").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  } catch (err) { fail(err); }
+  $("find").disabled = false;
+}
+
+function say(text) {
+  $("status").className = "status";
+  $("status").textContent = text;
+}
+
+function fail(err) {
+  $("status").className = "status error";
+  $("status").textContent = err.message;
+}
+
+// ── results ──
+function countryCell(code, names) {
+  return el("td", { class: "country" }, names[code] || code, el("small", {}, code));
+}
+function svcCell(p) { return el("td", { class: "svc", style: `--c:${COLOR[p]}` }, LABEL[p] || p); }
+const pct = (pair) => (pair && pair[1] ? pair[0] / pair[1] : 1);
+function countCell(pair, cls) {
+  if (!pair) return el("td", { class: "num rest" }, "?");
+  const [ok, total] = pair;
+  return el("td", { class: "num " + (cls || (ok === total ? "yes" : "part")) }, ok === total ? `all ${total}` : `${ok}/${total}`);
+}
+function langCell(codes, chosenLangs) {
+  const hits = chosenLangs || [];
+  const flat = new Set(hits.flatMap((h) => h.split("/")));
+  const rest = codes.filter((c) => !flat.has(c));
+  const shown = hits.length ? [] : rest.slice(0, 4);
+  const more = rest.length - shown.length;
+  return el("td", { title: codes.join(" ") || null },
+    hits.length ? el("span", { class: "yes" }, hits.join(" ")) : null,
+    shown.length ? el("span", { class: "rest" }, (hits.length ? " " : "") + shown.join(" ")) : null,
+    more > 0 ? el("span", { class: "rest" }, ` +${more}`) : null,
+    !codes.length ? el("span", { class: "rest" }, "unknown") : null);
+}
+function missLangCell(codes, missing) {
+  return el("td", { title: codes.join(" ") || null },
+    missing.length ? el("span", { class: "no" }, missing.map((m) => "no " + m).join(" ")) : null,
+    el("span", {}, (missing.length ? "  " : "") + codes.slice(0, 4).join(" ") + (codes.length > 4 ? ` +${codes.length - 4}` : "")));
+}
+
+function render(r) {
+  const out = $("results");
+  out.replaceChildren();
+  const names = r.all_countries || r.countries;
+  for (const t of r.results) out.append(r.mode === "plain" ? plainResult(t, r, names) : detailedResult(t, r, names));
+  const foot = el("div", { class: "footer" });
+  if (r.skipped.length) {
+    const p = el("p", {}, `${r.skipped.length} of your countries have no streaming data at all. `);
+    const b = el("button", { type: "button", class: "link", onclick: () => {
+      b.replaceWith(el("span", {}, r.skipped.map((c) => names[c] || c).join(", ")));
+    } }, "Show them");
+    p.append(b);
+    foot.append(p);
+  }
+  const until = r.requests_reset ? " until " + new Date(r.requests_reset + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : "";
+  if (r.requests_left != null) foot.append(el("p", {}, `${r.requests_left} Streaming Availability requests left${until}` +
+                                                     (r.from_cache ? `, ${r.from_cache} answered from the 24-hour cache.` : ".")));
+  out.append(foot);
+}
+
+function head(t) {
+  return el("div", { class: "title-head" }, poster(t.poster, t.title, "w154"),
+    el("div", {}, el("h3", {}, t.title),
+       el("p", {}, el("span", { class: "kind " + (t.media_type === "movie" ? "movie" : "tv") },
+                      t.media_type === "movie" ? "Movie" : "Series"), ` from ${t.year ?? "?"}`,
+          t.original_title && t.original_title !== t.title ? `, originally ${t.original_title}` : "")));
+}
+
+function bestSet(t) {
+  const best = t.best ? t.best.options.map((o) => o.country + "/" + o.platform) : [];
+  const total = t.ranking.length;
+  return new Set(best.length > 1 && best.length === total ? [] : best); // all tied: nothing stands out
+}
+
+const SHOWN = 10;  // rows per table before "Show all"
+
+// A table body showing the first rows (at least every ★ row), with a button for the rest.
+function capped(rows, starred = 0) {
+  const limit = Math.max(SHOWN, starred);
+  const body = el("tbody", {}, rows);
+  if (rows.length <= limit) return [body, ""];
+  rows.slice(limit).forEach((tr) => (tr.hidden = true));
+  const more = el("button", { type: "button", class: "link", "aria-expanded": "false", onclick: () => {
+    const open = more.getAttribute("aria-expanded") === "true";
+    rows.slice(limit).forEach((tr) => (tr.hidden = open));
+    more.setAttribute("aria-expanded", String(!open));
+    more.textContent = open ? `Show all ${rows.length}` : `Show the first ${limit} only`;
+  } }, `Show all ${rows.length}`);
+  return [body, el("p", { class: "more-line" }, more)];
+}
+
+function plainResult(t, r, names) {
+  const sec = el("article", { class: "title-result" }, head(t));
+  if (!t.ranking.length) { sec.append(el("p", { class: "quiet" }, "Not on these services in your countries.")); return sec; }
+  const stars = bestSet(t);
+  const rows = t.ranking.map((o) => el("tr", {},
+    el("td", { class: "star" }, stars.has(o.country + "/" + o.platform) ? "★" : ""), countryCell(o.country, names), svcCell(o.platform)));
+  const [body, more] = capped(rows, stars.size);
+  sec.append(el("div", { class: "scroll" }, el("table", {},
+    el("thead", {}, el("tr", {}, el("th", {}), el("th", {}, "Country"), el("th", {}, "Service"))), body)), more);
+  return sec;
+}
+
+function detailedResult(t, r, names) {
+  const sec = el("article", { class: "title-result" }, head(t));
+  if (!t.found) { sec.append(el("p", { class: "quiet" }, "No language data for this title.")); return sec; }
+  const series = t.media_type === "series";
+  const cols = ["", "Country", "Service", "Audio", "Subtitles"].concat(series ? ["Seasons", "Episodes"] : []);
+  const thead = () => el("thead", {}, el("tr", {}, cols.map((c, i) => el("th", { class: i > 4 ? "num" : null }, c))));
+  const row = (o) => t.details[o.country][o.platform];
+  const stars = bestSet(t);
+
+  if (t.best && t.best.partial) sec.append(el("p", { class: "note" }, "No country has every episode in these languages. These come closest."));
+  if (t.ranking.length) {
+    const [body, more] = capped(t.ranking.map((o) => {
+      const d = row(o);
+      return el("tr", {}, el("td", { class: "star" }, stars.has(o.country + "/" + o.platform) ? "★" : ""),
+        countryCell(o.country, names), svcCell(o.platform),
+        langCell(d.audio, d.chosen.audio), langCell(d.subs, d.chosen.subs),
+        series ? [countCell(d.seasons), countCell(d.episodes)] : []);
+    }), stars.size);
+    sec.append(el("div", { class: "scroll" }, el("table", {}, thead(), body)), more);
+  } else if (r.filtering) {
+    sec.append(el("p", { class: "quiet" }, "No country matches these requirements."));
+  }
+
+  const unknown = Object.entries(t.unchecked || {}).filter(([, cs]) => cs.length);
+  const unknownCountries = new Set(unknown.flatMap(([, cs]) => cs));
+  const matched = new Set(t.ranking.map((o) => o.country));
+  const missCountries = new Set(t.not_matching.map((o) => o.country).filter((c) => !matched.has(c)));
+  const parts = [];
+  if (missCountries.size) parts.push(`${missCountries.size} ${missCountries.size === 1 ? "country doesn't" : "countries don't"} match`);
+  if (unknownCountries.size) parts.push(`${unknownCountries.size} ${unknownCountries.size === 1 ? "has" : "have"} no language data`);
+  if (!t.ranking.length && !parts.length) sec.append(el("p", { class: "quiet" }, "Not on these services in your countries."));
+  if (!parts.length) return labelled(sec, cols);
+
+  const extra = el("div", { class: "extra", hidden: true });
+  if (t.not_matching.length) {
+    extra.append(el("h4", {}, "Doesn't match", el("small", {}, `${missCountries.size} ${missCountries.size === 1 ? "country" : "countries"}`)));
+    const [missBody, missMore] = capped(t.not_matching.map((o) => {
+      const d = row(o);
+      const cov = d.fail.coverage;
+      return el("tr", {}, el("td", { class: "star" }, "✗"), countryCell(o.country, names), svcCell(o.platform),
+        missLangCell(d.audio, d.missing.audio), missLangCell(d.subs, d.missing.subs),
+        series ? (cov ? [countCell(d.seasons, "no"), countCell(d.episodes, "no")]
+                      : [countCell(d.available.seasons, "rest"), countCell(d.available.episodes, "rest")]) : []);
+    }));
+    extra.append(el("div", { class: "scroll" }, el("table", { class: "misses" }, thead(), missBody)), missMore);
+  }
+  if (unknown.length) {
+    extra.append(el("h4", {}, "No language data", el("small", {}, `${unknownCountries.size} ${unknownCountries.size === 1 ? "country" : "countries"}, available but languages unknown`)));
+    extra.append(el("div", { class: "codes" }, unknown.flatMap(([p, cs]) => [
+      el("span", { class: "svc", style: `--c:${COLOR[p]};font-weight:700` }, LABEL[p] || p), el("span", {}, cs.map((c) => names[c] || c).join(", "))])));
+  }
+  const toggle = el("button", { type: "button", class: "link", "aria-expanded": "false", onclick: () => {
+    extra.hidden = !extra.hidden;
+    toggle.setAttribute("aria-expanded", String(!extra.hidden));
+    toggle.textContent = extra.hidden ? "Show them" : "Hide them";
+  } }, "Show them");
+  const sentence = parts.join(" and ");
+  sec.append(el("p", { class: "more-line" }, sentence[0].toUpperCase() + sentence.slice(1) + ". ", toggle), extra);
+  return labelled(sec, cols);
+}
+
+// Name the cells (Audio, Subtitles, …) for the phone layout, where the header row is hidden.
+function labelled(sec, cols) {
+  sec.querySelectorAll("tbody tr").forEach((tr) =>
+    [...tr.children].forEach((td, i) => i > 2 && cols[i] && td.setAttribute("data-label", cols[i])));
+  return sec;
+}
+
+init().catch(fail);
+</script>
+</body>
+</html>

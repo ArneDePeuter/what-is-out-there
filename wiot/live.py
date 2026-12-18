@@ -1,13 +1,13 @@
 """Country resolution, title search and per-country availability, all live from TMDB."""
 
 import asyncio
-import re
 import sys
 from collections import defaultdict
 
 import httpx
 import pycountry
 
+from .services import SERVICES
 from .tmdb import TMDB
 
 NORDVPN_COUNTRIES_URL = "https://api.nordvpn.com/v1/servers/countries"
@@ -22,20 +22,9 @@ NORDVPN_FALLBACK = (
 ).split()
 
 
-def _is_channel(name: str) -> bool:
-    # "HBO Max Amazon Channel" etc. are add-ons resold through another service, not the service itself.
-    return "channel" in name
-
-
-# Which TMDB provider names count as each platform; names differ per country
-# (e.g. "Netflix basic with Ads", "Amazon Prime Video with Ads", "HBO Max" vs "Max").
-PLATFORMS = {
-    "netflix": lambda n: n.startswith("netflix") and not _is_channel(n),
-    "prime": lambda n: "prime video" in n and not _is_channel(n),
-    "hbo": lambda n: bool(re.match(r"^(hbo\b|max$|max (with ads|ad-free|basic|standard|premium|ultimate))", n))
-    and not _is_channel(n),
-}
-PLATFORM_LABELS = {"netflix": "Netflix", "prime": "Prime Video", "hbo": "HBO Max"}
+# Which TMDB provider names count as each platform, and how they are called.
+PLATFORMS = {k: s.matches for k, s in SERVICES.items()}
+PLATFORM_LABELS = {k: s.label for k, s in SERVICES.items()}
 SUBSCRIPTION = ("flatrate", "ads")  # included in a subscription; rent/buy is ignored
 
 ALIASES = {"UK": "GB", "ENGLAND": "GB", "USA": "US", "AMERICA": "US", "KOREA": "KR", "SOUTH KOREA": "KR"}

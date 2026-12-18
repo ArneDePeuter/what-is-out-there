@@ -1,6 +1,7 @@
 """Terminal presentation: the selection menu (questionary) and the results (rich)."""
 
 import shutil
+from datetime import datetime
 import sys
 
 import questionary
@@ -19,11 +20,12 @@ from rich.text import Text
 
 from . import rank
 from .live import PLATFORM_LABELS, describe
+from .services import SERVICES
 
 out = Console(highlight=False)
 err = Console(stderr=True, highlight=False)
 
-BRAND = {"netflix": "#E50914", "prime": "#00A8E1", "hbo": "#A970FF"}
+BRAND = {k: s.term for k, s in SERVICES.items()}
 KIND = {"movie": "movie", "tv": "series"}
 KIND_STYLE = {"movie": "#F5A524", "tv": "#17C964"}
 MATRIX_MAX = 15  # up to this many countries, show a country × platform grid instead of lists
@@ -491,7 +493,8 @@ def _place(code: str, countries: dict[str, str], names: bool) -> str:
 
 def show_details(results, countries, covered, uncovered, platforms, audio_groups, sub_groups,
                  filtering: bool, names: bool, remaining: int | None = None, cached: int = 0,
-                 show_all: bool = False, skipped: list[str] | None = None) -> None:
+                 show_all: bool = False, skipped: list[str] | None = None,
+                 resets_at: float | None = None) -> None:
     out.print()
     for r in results:
         per_platform = {p: 0 for p in platforms}
@@ -619,5 +622,6 @@ def show_details(results, countries, covered, uncovered, platforms, audio_groups
                        + ", so episode counts are unknown there.", "#F5A524"))
     if remaining is not None:
         color = "#F38BA8" if remaining < 50 else "#6C7086"
-        note = f" · {cached} from today's cache" if cached else ""
-        out.print(Text(f"Streaming Availability requests left this month: {remaining}{note}", color))
+        note = f" · {cached} from the 24-hour cache" if cached else ""
+        until = f" until {datetime.fromtimestamp(resets_at):%-d %B}" if resets_at else ""
+        out.print(Text(f"Streaming Availability requests left{until}: {remaining}{note}", color))

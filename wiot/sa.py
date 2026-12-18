@@ -16,7 +16,9 @@ from pathlib import Path
 import httpx
 import pycountry
 
-SERVICE_IDS = {"netflix": "netflix", "prime": "prime", "hbo": "hbo"}  # our platform -> SA service.id
+from .services import SERVICES
+
+SERVICE_IDS = {k: s.sa_id for k, s in SERVICES.items()}  # our platform -> SA service.id
 INCLUDED_TYPES = {"subscription", "free"}  # not rent/buy, not add-on channels
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "wiot"
 SHOW_TTL = 24 * 3600  # the API's data is refreshed daily
@@ -93,6 +95,7 @@ class SA:
         self._client = httpx.AsyncClient(base_url=base_url, headers=headers, timeout=60)
         self._sem = asyncio.Semaphore(concurrency)
         self.remaining: int | None = None  # requests left in the current quota period
+        self.resets_at: float | None = None  # when that period ends (epoch seconds), if the API says
         self.refresh = refresh  # ignore cached shows (still writes fresh ones)
         self.from_cache = 0  # shows answered from the cache this run
 
@@ -111,6 +114,9 @@ class SA:
                 left = r.headers.get("x-ratelimit-api-request-remaining")
                 if left and left.isdigit():
                     self.remaining = int(left)
+                reset = r.headers.get("x-ratelimit-api-request-reset")  # seconds until the quota resets
+                if reset and reset.isdigit():
+                    self.resets_at = time.time() + int(reset)
                 if r.status_code == 200:
                     return r.json()
                 if r.status_code == 404:
@@ -164,17 +170,21 @@ class SA:
         tmp.replace(path)
         return body
 
-    def remember_quota(self) -> int | None:
-        """Requests left: from this run's responses, else the last value seen (all answered from cache)."""
+    def remember_quota(self) -> tuple[int | None, float | None]:
+        """(requests left, when the quota resets): from this run's responses, else the last values seen (all
+        answered from cache). A saved count from before the reset is stale: then None, unknown until the next request."""
         f = CACHE / "sa_quota.json"
         if self.remaining is not None:
             CACHE.mkdir(parents=True, exist_ok=True)
-            f.write_text(json.dumps({"remaining": self.remaining, "at": time.time()}))
-            return self.remaining
+            f.write_text(json.dumps({"remaining": self.remaining, "at": time.time(), "resets_at": self.resets_at}))
+            return self.remaining, self.resets_at
         try:
-            return json.loads(f.read_text())["remaining"]
-        except (OSError, ValueError, KeyError):
-            return None
+            saved = json.loads(f.read_text())
+        except (OSError, ValueError):
+            return None, None
+        if saved.get("resets_at") and time.time() >= saved["resets_at"]:
+            return None, None
+        return saved.get("remaining"), saved.get("resets_at")
 
 
 def prune_cache() -> None:

@@ -76,6 +76,31 @@ Categories: `coverage`, `subs`, `audio`, `country`, `platform`, or `language` fo
 
 By default only the matches are shown, with one line counting the rest, e.g. `+ 54 countries not matching · 20 without language data (--all)`. `--all` (or `all = true`) shows three tables: "✓ Matches", then two more. "✗ Available, but doesn't match" shows the cause in red: "no en" in Audio or Subtitles, or the Seasons/Episodes count when it's incomplete. "No language data" lists, per service, the countries where TMDB says the title is available but audio and subtitles are unknown. Below all titles, one line counts your countries without any streaming data (the same for every title); with `--all` it lists them. The best options are marked with **★** in the results: before the row in the language table, instead of ✓ in the grid, and before the country code in long lists. Ties are all starred. A single match is starred. If several rows all tie, nothing is starred. If no country has every episode, the best partial matches are shown instead, with a note. Without language options there's no coverage or language data, so stars follow platform and country priority. `--json` lists the same options under `best`.
 
+### Web app
+
+The same lookups in the browser: type a title, pick the matches (with posters), set languages and countries, and see the same tables as in the terminal.
+
+With Docker:
+
+```sh
+docker build -t wiot .
+docker run -d --name wiot --env-file .env -p 127.0.0.1:8000:8000 -v wiot-cache:/cache --restart unless-stopped wiot
+```
+
+Then open http://localhost:8000. After changing the code: `docker build -t wiot . && docker rm -f wiot`, then the same `docker run`.
+
+Without Docker:
+
+```sh
+uv run --extra web wiot-web      # http://127.0.0.1:8000
+```
+
+- Keys come from `.env` (`--env-file`) and stay on the server; the image never contains them.
+- The country lists in `config/` appear in the menu; "countries I choose" takes the same text as `-c` (`BE+NL, US, Japan`).
+- Streaming Availability answers are cached in the `wiot-cache` volume, so a restart doesn't cost requests.
+- `-p 127.0.0.1:8000:8000` listens on this machine only; `-p 8000:8000` opens it to your network. Before doing that, set `WIOT_PASSWORD` in `.env`: every lookup can use your monthly requests.
+- The page asks the server for at most 10 titles at once, and never reads files named in what you type.
+
 ### JSON output
 
 `--json` (or `json = true`) prints JSON instead of the tables, with no menu (the top match per title is used when output goes to a file or pipe) and nothing else on standard output:
@@ -100,7 +125,9 @@ uv run wiot config/example.toml -c US --partial  # options on the command line o
 
 See [`config/example.toml`](config/example.toml). Every option has a key there. Values can be lists, comma-separated strings, or paths to files (relative to the TOML file).
 
-**Platforms:** `-p netflix,prime,hbo` (the default is all three, with equal priority), or a file. Common names work too: `Prime Video`, `amazon`, `HBO Max`, `max`.
+**Platforms:** `-p netflix,prime,hbo` in order of preference, `netflix+hbo` for equal, or a file. The default is Netflix, Prime Video and HBO Max, all equal. Common names work too: `Prime Video`, `amazon`, `HBO Max`, `max`, `Disney+`.
+
+Also known, but only looked up when you name them (or switch them on under ⚙ in the web app): `disney` (Disney+), `apple` (Apple TV+), `paramount` (Paramount+), `crunchyroll`. Only services in many countries are listed: with a VPN, a national one adds little. They're listed in `wiot/services.py`.
 
 **Files:** every list option accepts a file: titles, countries, platforms, and `--audio`/`--subs` (one requirement per line; commas on a line mean "any of these"). Put one item per line. `#` starts a comment. In a countries or platforms file, several on one line (separated by commas) have the same priority. In a titles file, commas are part of the title (e.g. `Love, Death & Robots`).
 
