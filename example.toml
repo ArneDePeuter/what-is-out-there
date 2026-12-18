@@ -1,0 +1,22 @@
+# uv run wiot example.toml          (options given on the command line override these)
+# Every value can be a list, a comma-separated string, or a path to a file (relative to this file).
+# Order is priority: first listed = most preferred (for platforms, countries and languages).
+# Same priority: an inner list, e.g. countries = [["BE", "NL"], "US"], or "BE+NL,US" in a string.
+
+titles    = ["One Piece", "The Last of Us", "Love, Death & Robots"]
+countries = [["BE", "NL"], "Japan", "US"]        # BE and NL equal; leave out for all NordVPN countries
+platforms = ["netflix", "prime", "hbo"]
+
+# Languages (need the Streaming Availability key). Each entry is one requirement;
+# a list, or "nl,en", means "any of these", best first; "nl+en" or an inner list = equally good.
+audio = ["ja"]
+subs  = [["nl", "en"]]
+
+# complete = false     # series: also count countries with only some seasons (default: every season)
+# details  = true      # show languages and seasons without filtering
+# type     = "series"  # "movie" or "series"
+# first    = true      # don't ask, take the top match
+# names    = true      # country names instead of codes
+# all      = true      # also show countries that don't match, and ones without language data
+# json     = true
+# candidates = 8

@@ -1,0 +1,153 @@
+# NordVPN countries with OpenVPN servers (.ovpn router configs: https://nordvpn.com/ovpn/),
+# from api.nordvpn.com on 2026-12-18. Order is priority: put your favourites on top.
+
+AF  # Afghanistan
+AL  # Albania
+DZ  # Algeria
+AD  # Andorra
+AO  # Angola
+AG  # Antigua and Barbuda
+AR  # Argentina
+AM  # Armenia
+AU  # Australia
+AT  # Austria
+AZ  # Azerbaijan
+BS  # Bahamas
+BH  # Bahrain
+BD  # Bangladesh
+BB  # Barbados
+BE  # Belgium
+BZ  # Belize
+BJ  # Benin
+BM  # Bermuda
+BT  # Bhutan
+BO  # Bolivia
+BA  # Bosnia and Herzegovina
+BW  # Botswana
+BR  # Brazil
+BN  # Brunei Darussalam
+BG  # Bulgaria
+BF  # Burkina Faso
+KH  # Cambodia
+CA  # Canada
+CV  # Cape Verde
+KY  # Cayman Islands
+TD  # Chad
+CL  # Chile
+CO  # Colombia
+KM  # Comoros
+CR  # Costa Rica
+HR  # Croatia
+CY  # Cyprus
+CZ  # Czech Republic
+DK  # Denmark
+DO  # Dominican Republic
+EC  # Ecuador
+EG  # Egypt
+SV  # El Salvador
+EE  # Estonia
+ET  # Ethiopia
+FJ  # Fiji
+FI  # Finland
+FR  # France
+GM  # Gambia
+GE  # Georgia
+DE  # Germany
+GH  # Ghana
+GR  # Greece
+GL  # Greenland
+GU  # Guam
+GT  # Guatemala
+GY  # Guyana
+HN  # Honduras
+HK  # Hong Kong
+HU  # Hungary
+IS  # Iceland
+IN  # India
+ID  # Indonesia
+IQ  # Iraq
+IE  # Ireland
+IM  # Isle of Man
+IL  # Israel
+IT  # Italy
+JM  # Jamaica
+JP  # Japan
+JE  # Jersey
+JO  # Jordan
+KZ  # Kazakhstan
+KE  # Kenya
+KW  # Kuwait
+KG  # Kyrgyzstan
+LA  # Lao People's Democratic Republic
+LV  # Latvia
+LB  # Lebanon
+LR  # Liberia
+LY  # Libyan Arab Jamahiriya
+LI  # Liechtenstein
+LT  # Lithuania
+LU  # Luxembourg
+MG  # Madagascar
+MW  # Malawi
+MY  # Malaysia
+MV  # Maldives
+MT  # Malta
+MR  # Mauritania
+MU  # Mauritius
+MX  # Mexico
+MD  # Moldova
+MC  # Monaco
+MN  # Mongolia
+ME  # Montenegro
+MA  # Morocco
+MZ  # Mozambique
+MM  # Myanmar
+NP  # Nepal
+NL  # Netherlands
+NZ  # New Zealand
+NG  # Nigeria
+MK  # North Macedonia
+NO  # Norway
+PK  # Pakistan
+PA  # Panama
+PG  # Papua New Guinea
+PY  # Paraguay
+PE  # Peru
+PH  # Philippines
+PL  # Poland
+PT  # Portugal
+PR  # Puerto Rico
+QA  # Qatar
+RO  # Romania
+LC  # Saint Lucia
+SN  # Senegal
+RS  # Serbia
+SC  # Seychelles
+SL  # Sierra Leone
+SG  # Singapore
+SK  # Slovakia
+SI  # Slovenia
+SO  # Somalia
+ZA  # South Africa
+KR  # South Korea
+ES  # Spain
+LK  # Sri Lanka
+SR  # Suriname
+SE  # Sweden
+CH  # Switzerland
+TW  # Taiwan
+TJ  # Tajikistan
+TZ  # Tanzania
+TH  # Thailand
+TT  # Trinidad and Tobago
+TN  # Tunisia
+TR  # Turkey
+UA  # Ukraine
+AE  # United Arab Emirates
+GB  # United Kingdom
+US  # United States
+UY  # Uruguay
+UZ  # Uzbekistan
+VE  # Venezuela
+VN  # Vietnam
+YE  # Yemen
+ZM  # Zambia
