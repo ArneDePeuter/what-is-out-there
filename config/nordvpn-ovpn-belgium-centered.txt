@@ -1,0 +1,28 @@
+# NordVPN countries with OpenVPN servers (.ovpn router configs: https://nordvpn.com/ovpn/),
+# ordered by distance from Belgium to the country's nearest NordVPN server city
+# (from api.nordvpn.com on 2026-12-18). Closer usually means lower latency.
+# One line = equal priority; earlier lines win. Use: wiot -c config/nordvpn-ovpn-belgium-centered.txt
+
+# 1. Belgium: Belgium
+BE
+
+# 2. neighbours, up to 350 km: Netherlands, Luxembourg, France, Germany, United Kingdom
+NL, LU, FR, DE, GB
+
+# 3. 350 to 1,000 km: Switzerland, Jersey, Liechtenstein, Italy, Isle of Man, Czech Republic, Denmark, Ireland, Monaco, Austria, Slovenia, Andorra, Slovakia
+CH, JE, LI, IT, IM, CZ, DK, IE, MC, AT, SI, AD, SK
+
+# 4. 1,000 to 2,000 km: Croatia, Spain, Norway, Hungary, Poland, Sweden, Bosnia and Herzegovina, Serbia, Latvia, Lithuania, Montenegro, Algeria, Albania, Estonia, Tunisia, North Macedonia, Finland, Bulgaria, Portugal, Romania, Moldova, Ukraine, Malta
+HR, ES, NO, HU, PL, SE, BA, RS, LV, LT, ME, DZ, AL, EE, TN, MK, FI, BG, PT, RO, MD, UA, MT
+
+# 5. 2,000 to 3,500 km: Morocco, Greece, Libyan Arab Jamahiriya, Iceland, Turkey, Cyprus, Lebanon, Egypt, Georgia, Israel, Armenia, Jordan
+MA, GR, LY, IS, TR, CY, LB, EG, GE, IL, AM, JO
+
+# 6. 3,500 to 6,000 km: Greenland, Azerbaijan, Iraq, Mauritania, Burkina Faso, Kuwait, Chad, Senegal, Kazakhstan, Gambia, Cape Verde, Bahrain, Qatar, Benin, Nigeria, Uzbekistan, Sierra Leone, Ghana, Tajikistan, Liberia, United Arab Emirates, Kyrgyzstan, Yemen, Afghanistan, United States, Canada, Ethiopia, Bermuda, Pakistan
+GL, AZ, IQ, MR, BF, KW, TD, SN, KZ, GM, CV, BH, QA, BJ, NG, UZ, SL, GH, TJ, LR, AE, KG, YE, AF, US, CA, ET, BM, PK
+
+# 7. 6,000 to 9,000 km: Kenya, Somalia, Angola, Mongolia, Antigua and Barbuda, India, Tanzania, Nepal, Puerto Rico, Barbados, Saint Lucia, Bahamas, Dominican Republic, Bhutan, Suriname, Trinidad and Tobago, Guyana, Bangladesh, Zambia, Malawi, Venezuela, Seychelles, Jamaica, Comoros, Cayman Islands, Maldives, Sri Lanka, Myanmar, Botswana, South Korea, Belize, Colombia, Panama, Madagascar, South Africa, Honduras, Vietnam, Mozambique
+KE, SO, AO, MN, AG, IN, TZ, NP, PR, BB, LC, BS, DO, BT, SR, TT, GY, BD, ZM, MW, VE, SC, JM, KM, KY, MV, LK, MM, BW, KR, BZ, CO, PA, MG, ZA, HN, VN, MZ
+
+# 8. over 9,000 km: Lao People's Democratic Republic, Costa Rica, El Salvador, Guatemala, Mexico, Thailand, Japan, Hong Kong, Mauritius, Ecuador, Taiwan, Brazil, Cambodia, Malaysia, Bolivia, Paraguay, Peru, Philippines, Singapore, Brunei Darussalam, Uruguay, Argentina, Indonesia, Chile, Guam, Australia, Papua New Guinea, Fiji, New Zealand
+LA, CR, SV, GT, MX, TH, JP, HK, MU, EC, TW, BR, KH, MY, BO, PY, PE, PH, SG, BN, UY, AR, ID, CL, GU, AU, PG, FJ, NZ

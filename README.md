@@ -65,7 +65,7 @@ By default only the matches are shown, with one line counting the rest, e.g. `+ 
 `--json` (or `json = true`) prints JSON instead of the tables, with no menu (the top match per title is used when output goes to a file or pipe) and nothing else on standard output:
 
 ```sh
-uv run wiot "one piece" -c nordvpn.txt --audio ja --subs en --json > one-piece.json
+uv run wiot "one piece" -c config/nordvpn.txt --audio ja --subs en --json > one-piece.json
 ```
 
 - `countries`: the countries checked; `skipped`: your countries without any streaming data
@@ -78,17 +78,22 @@ Unlike the tables, JSON always includes everything, with no `--all` needed.
 ### One file with everything
 
 ```sh
-uv run wiot example.toml                  # or: uv run wiot -f example.toml
-uv run wiot example.toml -c US --partial  # options on the command line override the file
+uv run wiot config/example.toml                  # or: uv run wiot -f config/example.toml
+uv run wiot config/example.toml -c US --partial  # options on the command line override the file
 ```
 
-See [`example.toml`](example.toml). Every option has a key there. Values can be lists, comma-separated strings, or paths to files (relative to the TOML file).
+See [`config/example.toml`](config/example.toml). Every option has a key there. Values can be lists, comma-separated strings, or paths to files (relative to the TOML file).
 
 **Platforms:** `-p netflix,prime,hbo` (the default is all three, with equal priority), or a file. Common names work too: `Prime Video`, `amazon`, `HBO Max`, `max`.
 
 **Files:** every list option accepts a file: titles, countries, platforms, and `--audio`/`--subs` (one requirement per line; commas on a line mean "any of these"). Put one item per line. `#` starts a comment. In a countries or platforms file, several on one line (separated by commas) have the same priority. In a titles file, commas are part of the title (e.g. `Love, Death & Robots`).
 
-**Countries:** by default, every country in NordVPN's live country list (`api.nordvpn.com`) that TMDB has streaming data for. If NordVPN's list can't be fetched, a saved copy is used. `nordvpn.txt` lists all NordVPN countries (all have OpenVPN servers for routers), so `-c nordvpn.txt` uses them in your own order. Countries without streaming data are skipped with a note. Only unknown names or codes are an error.
+**Countries:** by default, every country in NordVPN's live country list (`api.nordvpn.com`) that TMDB has streaming data for. If NordVPN's list can't be fetched, a saved copy is used. Ready-made lists are in `config/`:
+
+- `config/nordvpn.txt`: all NordVPN countries (all have OpenVPN servers for routers), one per line, to reorder yourself
+- `config/nordvpn-ovpn-belgium-centered.txt`: the same countries by distance from Belgium, in rings (Belgium; neighbours up to 350 km; up to 1,000 km; …), each ring one line of equal priority. The ★ then goes to the closest country that matches.
+
+Countries without streaming data are skipped with a note. Only unknown names or codes are an error.
 
 **What counts:** only titles included in the subscription (flatrate or ad tier), not ones to rent or buy. Add-ons resold as "Amazon Channel" subscriptions are excluded.
 

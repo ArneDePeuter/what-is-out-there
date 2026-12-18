@@ -1,4 +1,4 @@
-# uv run wiot example.toml          (options given on the command line override these)
+# uv run wiot config/example.toml          (options given on the command line override these)
 # Every value can be a list, a comma-separated string, or a path to a file (relative to this file).
 # Order is priority: first listed = most preferred (for platforms, countries and languages).
 # Same priority: an inner list, e.g. countries = [["BE", "NL"], "US"], or "BE+NL,US" in a string.
